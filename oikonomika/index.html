@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="el">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ισοζύγιο — έξοδα, εργασίες, θέση</title>
+    <meta
+      name="description"
+      content="Έξοδα, voice memo εργασίες ημέρας, επαναλαμβανόμενα και καθαρή θέση."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true"></div>
+
+    <header class="top">
+      <p class="brand">Ισοζύγιο</p>
+      <div class="top-actions">
+        <button type="button" class="ghost" id="exportBtn">Εξαγωγή</button>
+        <label class="ghost file-label">
+          Εισαγωγή
+          <input type="file" id="importInput" accept="application/json,.json" hidden />
+        </label>
+        <label class="ghost file-label" id="scanLabel" title="Φωτογραφία λογαριασμού">
+          Φωτο
+          <input
+            type="file"
+            id="scanInput"
+            accept="image/*"
+            capture="environment"
+            hidden
+          />
+        </label>
+        <button type="button" class="primary" id="addExpenseBtn">Προσθήκη</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Κύρια ενότητα">
+      <button type="button" class="tab is-active" data-tab="tasks" role="tab" aria-selected="true">
+        Εργασίες
+      </button>
+      <button type="button" class="tab" data-tab="expenses" role="tab" aria-selected="false">
+        Έξοδα
+      </button>
+      <button type="button" class="tab" data-tab="recurring" role="tab" aria-selected="false">
+        Επαναλαμβανόμενα
+      </button>
+      <button type="button" class="tab" data-tab="position" role="tab" aria-selected="false">
+        Θέση
+      </button>
+    </nav>
+
+    <main>
+      <section id="panelTasks" class="panel is-active" role="tabpanel">
+        <header class="hero hero-compact">
+          <h1>Εργασίες ημέρας</h1>
+          <p class="lede">
+            Πες ή γράψε τι πρέπει να κάνεις. Η σειρά είναι όπως τις πρόσθεσες· τα ανοιχτά κυλούν στην επόμενη μέρα.
+          </p>
+          <div class="task-stats">
+            <span><strong id="taskOpenCount">0</strong> ανοιχτές</span>
+            <span><strong id="taskDoneCount">0</strong> στο αρχείο σήμερα</span>
+          </div>
+        </header>
+
+        <div class="voice-bar">
+          <button
+            type="button"
+            class="mic-btn"
+            id="micBtn"
+            aria-pressed="false"
+            title="Voice memo"
+          >
+            <span class="mic-dot" aria-hidden="true"></span>
+            <span id="micLabel">Μικρόφωνο</span>
+          </button>
+          <form class="task-quick-form" id="taskQuickForm">
+            <input
+              type="text"
+              id="taskQuickInput"
+              maxlength="200"
+              placeholder="Ή γράψε εργασία και Enter"
+              autocomplete="off"
+            />
+            <button type="submit" class="primary">Προσθήκη</button>
+          </form>
+        </div>
+        <p class="hint" id="micHint">Πάτα το μικρόφωνο και μίλα· η εργασία αποθηκεύεται αυτόματα.</p>
+
+        <div class="filters" role="tablist" aria-label="Φίλτρο εργασιών">
+          <button type="button" class="filter is-active" data-task-filter="open">Ανοιχτές</button>
+          <button type="button" class="filter" data-task-filter="archive">Αρχείο</button>
+        </div>
+
+        <ul class="task-list" id="taskList"></ul>
+        <p class="empty" id="taskEmpty" hidden>Καμία ανοιχτή εργασία για σήμερα.</p>
+      </section>
+
+      <section id="panelExpenses" class="panel" role="tabpanel" hidden>
+        <header class="hero hero-compact">
+          <h1>Έξοδα</h1>
+          <p class="lede">Καταχώρηση με ημερομηνία, κατηγορία ή φωτογραφία λογαριασμού.</p>
+          <div class="month-total">
+            <span class="total-label">Αυτός ο μήνας</span>
+            <span class="total-value" id="monthTotal">0,00 €</span>
+          </div>
+        </header>
+
+        <section class="upcoming" id="upcomingSection" hidden>
+          <h2 class="section-label">Επικείμενα</h2>
+          <ul class="upcoming-list" id="upcomingList"></ul>
+        </section>
+
+        <div class="filters" role="tablist" aria-label="Φίλτρο εξόδων">
+          <button type="button" class="filter is-active" data-expense-filter="all">Όλα</button>
+          <button type="button" class="filter" data-expense-filter="upcoming">Επικείμενα</button>
+          <button type="button" class="filter" data-expense-filter="month">Αυτός ο μήνας</button>
+        </div>
+
+        <div id="expenseTimeline" class="timeline"></div>
+        <p class="empty" id="expenseEmpty" hidden>
+          Δεν υπάρχουν έξοδα ακόμα. Πάτα <strong>Προσθήκη</strong> ή σκάναρε με <strong>Φωτο</strong>.
+        </p>
+      </section>
+
+      <section id="panelRecurring" class="panel" role="tabpanel" hidden>
+        <header class="hero hero-compact">
+          <h1>Επαναλαμβανόμενα</h1>
+          <p class="lede">Σταθερό ή μεταβλητό ποσό — εμφανίζονται στα επικείμενα όταν πλησιάζει η ημερομηνία.</p>
+          <button type="button" class="primary" id="addRecurringBtn">Νέο επαναλαμβανόμενο</button>
+        </header>
+        <ul class="account-list" id="recurringList"></ul>
+        <p class="empty" id="recurringEmpty" hidden>Δεν έχεις επαναλαμβανόμενα έξοδα.</p>
+      </section>
+
+      <section id="panelPosition" class="panel" role="tabpanel" hidden>
+        <header class="hero">
+          <h1>Πόσα έχεις και πόσα χρωστάς</h1>
+          <p class="lede">Καθαρή θέση σε ευρώ από λογαριασμούς και χρέη.</p>
+          <div class="totals" role="group" aria-label="Σύνολα">
+            <div class="total total-have">
+              <span class="total-label">Έχω</span>
+              <span class="total-value" id="totalHave">0,00 €</span>
+            </div>
+            <div class="total total-owe">
+              <span class="total-label">Χρωστάω</span>
+              <span class="total-value" id="totalOwe">0,00 €</span>
+            </div>
+            <div class="total total-net">
+              <span class="total-label">Καθαρή θέση</span>
+              <span class="total-value" id="totalNet">0,00 €</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="ledger-head">
+          <h2>Λογαριασμοί &amp; χρέη</h2>
+          <button type="button" class="ghost" id="addAccountBtn">Προσθήκη</button>
+        </div>
+        <div class="filters" role="tablist" aria-label="Φίλτρο θέσης">
+          <button type="button" class="filter is-active" data-account-filter="all">Όλα</button>
+          <button type="button" class="filter" data-account-filter="asset">Έχω</button>
+          <button type="button" class="filter" data-account-filter="liability">Χρωστάω</button>
+        </div>
+        <ul class="account-list" id="accountList"></ul>
+        <p class="empty" id="accountEmpty" hidden>Δεν υπάρχουν λογαριασμοί ή χρέη.</p>
+      </section>
+    </main>
+
+    <!-- Expense / OCR approve dialog -->
+    <dialog class="sheet" id="expenseDialog" aria-labelledby="expenseDialogTitle">
+      <form method="dialog" id="expenseForm">
+        <header class="sheet-head">
+          <h2 id="expenseDialogTitle">Νέο έξοδο</h2>
+          <button type="button" class="icon-close" data-close="expenseDialog" aria-label="Κλείσιμο">×</button>
+        </header>
+
+        <input type="hidden" id="expenseId" />
+        <input type="hidden" id="expenseFromRecurringId" />
+        <input type="hidden" id="expenseReceiptData" />
+
+        <div class="receipt-preview" id="receiptPreview" hidden>
+          <img id="receiptImage" alt="Φωτογραφία λογαριασμού" />
+          <p class="hint" id="ocrStatus"></p>
+        </div>
+
+        <label class="field">
+          <span>Τίτλος</span>
+          <input type="text" id="expenseTitle" required maxlength="80" placeholder="π.χ. ΔΕΗ, Σούπερ μάρκετ" />
+        </label>
+
+        <label class="field">
+          <span>Ποσό (€)</span>
+          <input type="number" id="expenseAmount" required min="0" step="0.01" inputmode="decimal" placeholder="0,00" />
+        </label>
+
+        <label class="field">
+          <span>Ημερομηνία</span>
+          <input type="date" id="expenseDate" required />
+        </label>
+
+        <label class="field">
+          <span>Κατηγορία</span>
+          <div class="category-row">
+            <select id="expenseCategory" required></select>
+            <button type="button" class="ghost" id="addCategoryBtn">Νέα</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Προθεσμία <em>(προαιρετικό)</em></span>
+          <input type="date" id="expenseDueDate" />
+        </label>
+
+        <label class="check-row" id="expensePaidRow">
+          <input type="checkbox" id="expensePaid" checked />
+          <span>Πληρώθηκε</span>
+        </label>
+
+        <label class="field">
+          <span>Σημείωση <em>(προαιρετικό)</em></span>
+          <input type="text" id="expenseNote" maxlength="120" />
+        </label>
+
+        <footer class="sheet-actions">
+          <button type="button" class="danger ghost" id="deleteExpenseBtn" hidden>Διαγραφή</button>
+          <div class="sheet-actions-right">
+            <button type="button" class="ghost" data-close="expenseDialog">Άκυρο</button>
+            <button type="submit" class="primary" id="saveExpenseBtn">Καταχώρηση</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- Recurring dialog -->
+    <dialog class="sheet" id="recurringDialog" aria-labelledby="recurringDialogTitle">
+      <form method="dialog" id="recurringForm">
+        <header class="sheet-head">
+          <h2 id="recurringDialogTitle">Επαναλαμβανόμενο</h2>
+          <button type="button" class="icon-close" data-close="recurringDialog" aria-label="Κλείσιμο">×</button>
+        </header>
+        <input type="hidden" id="recurringId" />
+
+        <label class="field">
+          <span>Τίτλος</span>
+          <input type="text" id="recurringTitle" required maxlength="80" placeholder="π.χ. Ενοίκιο, Κινητό" />
+        </label>
+
+        <fieldset class="kind">
+          <legend>Ποσό</legend>
+          <label class="kind-option">
+            <input type="radio" name="amountType" value="fixed" checked />
+            <span>Σταθερό</span>
+          </label>
+          <label class="kind-option">
+            <input type="radio" name="amountType" value="variable" />
+            <span>Μεταβλητό (συμπληρώνεις κάθε φορά)</span>
+          </label>
+        </fieldset>
+
+        <label class="field" id="recurringAmountField">
+          <span>Ποσό (€)</span>
+          <input type="number" id="recurringAmount" min="0" step="0.01" inputmode="decimal" />
+        </label>
+
+        <label class="field">
+          <span>Συχνότητα</span>
+          <select id="recurringFrequency">
+            <option value="weekly">Κάθε εβδομάδα</option>
+            <option value="monthly" selected>Κάθε μήνα</option>
+            <option value="yearly">Κάθε χρόνο</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Επόμενη προθεσμία</span>
+          <input type="date" id="recurringNextDue" required />
+        </label>
+
+        <label class="field">
+          <span>Κατηγορία</span>
+          <div class="category-row">
+            <select id="recurringCategory" required></select>
+            <button type="button" class="ghost" id="addCategoryBtnRecurring">Νέα</button>
+          </div>
+        </label>
+
+        <label class="field">
+          <span>Σημείωση <em>(προαιρετικό)</em></span>
+          <input type="text" id="recurringNote" maxlength="120" />
+        </label>
+
+        <footer class="sheet-actions">
+          <button type="button" class="danger ghost" id="deleteRecurringBtn" hidden>Διαγραφή</button>
+          <div class="sheet-actions-right">
+            <button type="button" class="ghost" data-close="recurringDialog">Άκυρο</button>
+            <button type="submit" class="primary">Αποθήκευση</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+
+    <!-- Account dialog -->
+    <dialog class="sheet" id="accountDialog" aria-labelledby="accountDialogTitle">
+      <form method="dialog" id="accountForm">
+        <header class="sheet-head">
+          <h2 id="accountDialogTitle">Νέα εγγραφή</h2>
+          <button type="button" class="icon-close" data-close="accountDialog" aria-label="Κλείσιμο">×</button>
+        </header>
+        <input type="hidden" id="accountId" />
+        <label class="field">
+          <span>Όνομα</span>
+          <input type="text" id="accountName" required maxlength="80" />
+        </label>
+        <fieldset class="kind">
+          <legend>Τύπος</legend>
+          <label class="kind-option">
+            <input type="radio" name="kind" value="asset" checked />
+            <span>Έχω</span>
+          </label>
+          <label class="kind-option">
+            <input type="radio" name="kind" value="liability" />
+            <span>Χρωστάω</span>
+          </label>
+        </fieldset>
+        <label class="field">
+          <span>Ποσό (€)</span>
+          <input type="number" id="accountAmount" required min="0" step="0.01" inputmode="decimal" />
+        </label>
+        <label class="field">
+          <span>Σημείωση <em>(προαιρετικό)</em></span>
+          <input type="text" id="accountNote" maxlength="120" />
+        </label>
+        <footer class="sheet-actions">
+          <button type="button" class="danger ghost" id="deleteAccountBtn" hidden>Διαγραφή</button>
+          <div class="sheet-actions-right">
+            <button type="button" class="ghost" data-close="accountDialog">Άκυρο</button>
+            <button type="submit" class="primary">Αποθήκευση</button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+
+    <script src="ocr.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
